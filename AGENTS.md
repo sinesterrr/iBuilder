@@ -154,7 +154,11 @@ conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuil
   (`https://raw.githubusercontent.com/sinesterrr/sidestore/main/apps.json`).  Its
   `Update SideStore source` workflow runs every 5 minutes + manual dispatch, fetches both
   forks' `sidestore` branch `apps.json` files, merges their app entries/versions, and
-  commits when changed.  App entries are shown only when they have at least one version
+  commits when changed.  In addition, each fork build ends with a `Refresh combined
+  SideStore source` step that clones `sinesterrr/sidestore` over SSH with the
+  `SIDESTORE_DEPLOY_KEY` repo secret (write deploy key on the central repo only) and runs
+  `merge_sources.py`, so a finished build updates the central source immediately even if
+  the GitHub cron schedule is delayed.  App entries are shown only when they have at least one version
   with a real `downloadURL` (no broken entries while an IPA is unbuilt).  Display names are
   plain `iBuilder` and `Madeira`; fork details and upstream base version (dynamically read
   from fork main `project.yml` / `project.pbxproj`) are in `localizedDescription`; SideStore
@@ -185,14 +189,23 @@ conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuil
   moved fork + upstream-version details into descriptions, and hid entries with no version
   so SideStore never shows an entry without a download URL.  Fixed both fork retry
   workflows to allow the queued run SHA to be an ancestor of current `main` after
-  `[skip ci]` doc commits.
+  `[skip ci]` doc commits.  Added `merge_sources.py` to the central repo, a write-only
+  deploy key for `sinesterrr/sidestore`, `SIDESTORE_DEPLOY_KEY` secrets in both forks, and
+  a final combined-source refresh step in both fork build workflows.  `fork-v0.2.8` was
+  built and verified working on device.
 - Local validation done: workflow YAML parse passed, actionlint CI workflow passed after
   fixes, `update-source.py --self-test` passed, `sidestore/apps.json` validated, generated
   engine input manifest/bridge stamp checks matched `package-ipa.sh` expectations.
-- No fork IPA release has been published yet.  At 2026-12-24 18:28 UTC the `Fork Build IPA`
-  run for `501c387` (and `CI`) were queued on `xcode-27` due GitHub-hosted macOS capacity,
-  with the retry workflow active.  The owner chose to keep GitHub retry queued rather than
-  set up a self-hosted Mac runner or Codemagic.  Check Actions/releases for current state.
+- **Fork release `fork-v0.2.8` published 2026-12-24 18:51 UTC**: `iBuilder-0.2.8.ipa`
+  (~113.5 MB) + `.sha256`; build run `51645595636` succeeded in ~12 min.  Fork `sidestore`
+  branch has iBuilder `0.2.8` (buildVersion `202612241845`) with download URL; combined
+  source shows iBuilder 0.2.8.  The owner confirmed on-device that Force iPhone rumble
+  works in iBuilder with the GameSir X5 Lite.
+- Madeira fork also built `fork-v0.3.5` at 19:36 UTC; combined source shows both iBuilder
+  0.2.8 and Madeira 0.3.5.  The owner chose GitHub retry over self-hosted Mac/Codemagic.
+  The central GitHub cron schedule did not fire promptly after creation, so direct refresh
+  from fork build workflows (deploy key) was added as the reliable path; cron remains as
+  fallback.  Check Actions/releases for newer state.
 
 ## Useful checks for fork changes
 - `scripts/check-l10n.sh` after localized string changes; `scripts/gate-swift-tests.sh`
