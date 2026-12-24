@@ -140,12 +140,21 @@ conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuil
     `fork-build.yml` on `main`.  Real failures with executed steps are not retried.
 - `.github/actionlint.yaml`: whitelists the `xcode-27` runner label for actionlint.
 - `sidestore` branch: separate branch (NOT merged into `main`) holding only `apps.json`
-  for the personal source:
+  for this fork's source (the build workflow's backend data):
   - raw URL: `https://raw.githubusercontent.com/sinesterrr/iBuilder/sidestore/apps.json`
   - source name `iBuilder (sinesterrr fork)`, identifier
     `dev.ibuilder.source.sinesterrr`, app name `iBuilder Fork`, bundle id
     `dev.ibuilder.app`, `sourceURL` pointing at the raw URL above;
   - GitHub shows a recent-push PR banner for `sidestore`; ignore it and never merge it.
+- **One combined personal source** lives in `sinesterrr/sidestore`
+  (`https://github.com/sinesterrr/sidestore`, local folder `/home/ubuntu/IOS/sidestore`):
+  its `apps.json` lists both `dev.ibuilder.app` and `com.willfaust.madeora` and is the
+  URL to add in SideStore
+  (`https://raw.githubusercontent.com/sinesterrr/sidestore/main/apps.json`).  Its
+  `Update SideStore source` workflow runs every 5 minutes + manual dispatch, fetches both
+  forks' `sidestore` branch `apps.json` files, merges their app entries/versions into the
+  combined file, and commits when changed.  The per-repo `sidestore` branches remain the
+  build backend and must keep updating; do not remove the per-fork update step.
 - `update-source.py` keeps up to 10 versions newest-first, computes size/sha256 from the
   local IPA, validates the source JSON, and supports `--self-test`; existing
   `sidestore/apps.json` currently has an empty `versions` array until the first successful
@@ -162,7 +171,11 @@ conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuil
 - Commit `dd81142`: added `fork-retry.yml` for zero-step macOS queue cancellations.
 - Commit `501c387`: fixed retry condition to cover run conclusion `failure` (queue cancel
   shows up as failure on some runs) while still skipping retries when steps executed.
-- `97fbc8f`: documented fork in English `AGENTS.md` (`[skip ci]`).
+- `97fbc8f`, `3871b38`: documented fork in English `AGENTS.md` (`[skip ci]`).
+- Created combined personal source repo `sinesterrr/sidestore` at
+  `/home/ubuntu/IOS/sidestore` with both apps in `apps.json`, `README.md`, and
+  `.github/workflows/update.yml` (5-minute merge of both fork `sidestore` branches);
+  initial manual dispatch passed.
 - Local validation done: workflow YAML parse passed, actionlint CI workflow passed after
   fixes, `update-source.py --self-test` passed, `sidestore/apps.json` validated, generated
   engine input manifest/bridge stamp checks matched `package-ipa.sh` expectations.
