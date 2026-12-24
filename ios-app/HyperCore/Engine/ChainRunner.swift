@@ -1287,6 +1287,13 @@ final class ChainRunner: ObservableObject {
     }
 
     private func bootNow() async {
+        // Fork: before the engine host loads, decide whether this game forces its rumble to the iPhone Taptic Engine.
+        // The host reads GCController.haptics when controllers attach; PhoneRumbleFallback hides it while this is on.
+        #if os(iOS)
+        let forcePhoneRumble = lastRunGameID.flatMap { GameSettingsFile.value($0, "force_phone_rumble") } == "1"
+        ibuilder_set_force_phone_rumble(forcePhoneRumble)
+        if forcePhoneRumble { RunJournal.app("vibrations : forcées sur l'iPhone (manette ignorée)") }
+        #endif
         // the engine's switches are written below: no shader-preparation worker may be reading the environment meanwhile
         let quiet = await ShaderPrep.shared.quiesceForEnvironmentChange()
         // the last wait before the chain: nothing was written for this launch yet

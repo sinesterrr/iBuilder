@@ -1,0 +1,64 @@
+name: Sync fork from upstream
+
+# Keeps this fork's main in step with Absenti/iBuilder main and starts a new fork build when the merge
+# brought something new.  If upstream changed a line this fork also edits, the merge stops and this
+# run fails: resolve it by hand, then push main (the fork build runs on push to main).
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: fork-sync-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sync:
+    name: merge upstream main into fork main
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Merge upstream and trigger fork build
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/Absenti/iBuilder.git 2>/dev/null || true
+          git fetch --no-tags upstream main
+          before="$(git rev-parse HEAD)"
+          if ! git merge --no-edit upstream/main; then
+            git merge --abort 2>/dev/null || true
+            echo "::error::upstream main conflicts with the fork edits; resolve the conflict by hand and push main"
+            exit 1
+          fi
+          after="$(git rev-parse HEAD)"
+          if [ "$before" = "$after" ]; then
+            echo "already up to date with upstream main; no build needed"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git push origin main
+            echo "merged upstream main: $before -> $after"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start fork build
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run fork-build.yml --repo "$GITHUB_REPOSITORY" --ref main

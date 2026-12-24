@@ -1,0 +1,182 @@
+name: Fork Build IPA
+
+# Personal fork build: compiles the app half on GitHub's Xcode 27 runner and takes the prebuilt engine
+# half from the latest official Absenti/iBuilder release IPA (scripts/fetch-upstream-engine-inputs.sh),
+# then publishes the fork IPA as release fork-v<version> and updates the SideStore source on the
+# `sidestore` branch.  The fork's custom change: per-game "Force iPhone rumble" option.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: fork-build-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  UPSTREAM_REPO: Absenti/iBuilder
+  RUST_TOOLCHAIN: "1.100.0"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    name: build fork IPA and update SideStore source
+    # The upstream app needs Xcode 27 (the default macos-latest image only has 26.6).
+    runs-on: xcode-27
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Work out the fork version
+        id: version
+        run: |
+          set -euo pipefail
+          upstream="$(awk -F'"' '/MARKETING_VERSION:/ { print $2; exit }' ios-app/project.yml)"
+          latest="$(gh api "repos/$REPO/releases?per_page=100" --paginate --jq '.[].tag_name' 2>/dev/null \
+            | grep -E '^fork-v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^fork-v//' | sort -V | tail -1 || true)"
+          version="$(python3 - "$upstream" "$latest" <<'PY'
+          import re, sys
+          up, latest = sys.argv[1], sys.argv[2]
+          def parse(s):
+              m = re.match(r'^(\d+)\.(\d+)\.(\d+)$', s or '')
+              return tuple(map(int, m.groups())) if m else None
+          u = parse(up)
+          if not u:
+              sys.exit('upstream MARKETING_VERSION %r is not X.Y.Z' % up)
+          l = parse(latest)
+          base = max(u, l or (0, 0, 0))
+          print('%d.%d.%d' % (base[0], base[1], base[2] + 1))
+          PY
+          )"
+          echo "UPSTREAM_VERSION=$upstream" >> "$GITHUB_ENV"
+          echo "FORK_VERSION=$version" >> "$GITHUB_ENV"
+          echo "TAG=fork-v$version" >> "$GITHUB_ENV"
+          sed -i '' "s/MARKETING_VERSION: \"[^\"]*\"/MARKETING_VERSION: \"$version\"/" ios-app/project.yml
+          echo "upstream $upstream -> fork $version (tag fork-v$version)"
+          grep -n 'MARKETING_VERSION' ios-app/project.yml
+
+      - name: Xcode 27
+        run: |
+          set -euo pipefail
+          xc="$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | grep -vi beta | sort -V | tail -1)"
+          [ -n "$xc" ] && sudo xcode-select -s "$xc/Contents/Developer"
+          xcodebuild -version
+
+      - name: Tools (xcodegen, ldid)
+        run: |
+          brew install xcodegen ldid
+          xcodegen --version
+
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }} with the iOS device target
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target aarch64-apple-ios --no-self-update
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+
+      - name: App dependencies (zsign, OpenSSL, zstd, SPIRV-Cross, glslang)
+        run: scripts/fetch-deps.sh device --app-only
+
+      - name: Engine half from the latest official Absenti/iBuilder release IPA
+        run: |
+          set -euo pipefail
+          dl="$RUNNER_TEMP/upstream"
+          mkdir -p "$dl"
+          gh release download --repo "$UPSTREAM_REPO" --pattern '*.ipa' --dir "$dl" --clobber
+          ipa="$(find "$dl" -maxdepth 1 -name '*.ipa' | head -1)"
+          [ -n "$ipa" ] || { echo "::error::no upstream IPA downloaded"; exit 1; }
+          mkdir -p "$dl/extracted"
+          unzip -q "$ipa" -d "$dl/extracted"
+          app="$(find "$dl/extracted/Payload" -maxdepth 1 -type d -name '*.app' | head -1)"
+          [ -n "$app" ] || { echo "::error::no .app in upstream IPA"; exit 1; }
+          scripts/fetch-upstream-engine-inputs.sh "$app"
+          echo "IBUILDER_ENGINE_NEXT_DM=$PWD/target/engine-inputs" >> "$GITHUB_ENV"
+
+      - name: Build IPA
+        run: scripts/package-ipa.sh device
+
+      - name: Name and verify the IPA
+        run: |
+          set -euo pipefail
+          src="$(find dist -maxdepth 1 -name 'iBuilderNX-[0-9]*.ipa' | sort | tail -1)"
+          [ -n "$src" ] || { echo "::error::package-ipa.sh left no dist/iBuilderNX-*.ipa"; exit 1; }
+          mkdir -p dist/release
+          name="iBuilder-$FORK_VERSION.ipa"
+          cp "$src" "dist/release/$name"
+          (cd dist/release && shasum -a 256 "$name" > "$name.sha256")
+          ipa="$PWD/dist/release/$name"
+          scripts/verify-ipa.sh "$ipa" device
+          app="$RUNNER_TEMP/app"; rm -rf "$app"; mkdir -p "$app"
+          unzip -q "$ipa" -d "$app"
+          scripts/check-no-spawn.sh "$app"/Payload/*.app
+          echo "IPA=dist/release/$name" >> "$GITHUB_ENV"
+          echo "IPA_PATH=$ipa" >> "$GITHUB_ENV"
+          echo "SHA256=$(cut -d' ' -f1 dist/release/$name.sha256)" >> "$GITHUB_ENV"
+          echo "SIZE=$(stat -f %z "$ipa")" >> "$GITHUB_ENV"
+
+      - name: Publish fork release
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/notes.txt" <<EOF
+          Personal fork of Absenti/iBuilder (upstream base $UPSTREAM_VERSION).
+
+          Fork change: per-game toggle **Settings → Force iPhone rumble** (« Forcer les vibrations de l'iPhone »). When enabled, the game's rumble goes to the iPhone Taptic Engine even if a connected controller advertises haptics it does not have (GameSir X5 Lite, etc.). Requires the game's « Haptics » setting enabled.
+
+          Upstream warning: no game, firmware or key is included or downloaded. Use only with games and \`prod.keys\` dumped from your own console. Not affiliated with Nintendo or Apple.
+          EOF
+          gh release create "$TAG" "$IPA_PATH" "$IPA_PATH.sha256" \
+            --repo "$REPO" --title "iBuilder $FORK_VERSION (fork build)" \
+            --notes-file "$RUNNER_TEMP/notes.txt"
+          echo "Published https://github.com/$REPO/releases/tag/$TAG"
+
+      - name: Update personal SideStore source (branch sidestore)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: sidestore
+          path: sidestore-tree
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Write apps.json and push sidestore branch
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/source-notes.txt" <<EOF
+          Fork build $FORK_VERSION (upstream $UPSTREAM_VERSION)
+
+          - Per-game settings toggle: Force iPhone rumble / Forcer les vibrations de l'iPhone.
+          - Based on Absenti/iBuilder upstream main.
+          EOF
+          python3 -I scripts/update-source.py --file sidestore-tree/apps.json \
+            --tag "$TAG" --ipa "$IPA_PATH" --sha256 "$SHA256" --size "$SIZE" \
+            --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --repo "$REPO" \
+            --notes-file "$RUNNER_TEMP/source-notes.txt" --update-permissions
+          python3 -I scripts/update-source.py --file sidestore-tree/apps.json --validate --require-versions
+          cd sidestore-tree
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps.json
+          if git diff --cached --quiet; then
+            echo "apps.json unchanged"
+          else
+            git commit -m "chore(release): list $TAG in personal SideStore source"
+            git push origin HEAD:sidestore
+            echo "Updated SideStore source: https://raw.githubusercontent.com/$REPO/sidestore/apps.json"
+          fi

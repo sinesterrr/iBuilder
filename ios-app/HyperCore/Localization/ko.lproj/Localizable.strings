@@ -3019,3 +3019,5 @@
 "« Tous » prépare tout le jeu : le build est plus long et prend plus de place. « Essentiels » va plus vite : les autres shaders sont traduits pendant la partie, avec de courtes pauses, et le build d'après complète la bibliothèque. S'applique au prochain build." = "\"전체\"는 게임 전체를 준비합니다. 빌드가 더 오래 걸리고 공간도 더 차지합니다. \"필수 항목\"은 더 빠릅니다. 나머지 셰이더는 플레이 중 짧게 멈추며 변환되고, 그다음 빌드에서 라이브러리가 완성됩니다. 다음 빌드부터 적용됩니다.";
 "Bibliothèque de shaders incomplète (%@ sur %@) : l'app exportée traduira les shaders qui manquent pendant la partie, avec une courte pause la première fois." = "불완전한 셰이더 라이브러리(%@/%@): 내보낸 앱이 빠진 셰이더를 플레이 중에 변환하며, 처음에만 잠깐 멈춥니다.";
 "Bibliothèque de shaders incomplète : l'app exportée traduira les shaders qui manquent pendant la partie, avec une courte pause la première fois." = "불완전한 셰이더 라이브러리: 내보낸 앱이 빠진 셰이더를 플레이 중에 변환하며, 처음에만 잠깐 멈춥니다.";
+"Forcer les vibrations de l'iPhone" = "iPhone 진동 강제";
+"Manette sans moteurs qui se déclare compatible vibrations : envoie les vibrations du jeu au Taptic Engine de l'iPhone. Nécessite « Vibrations (Haptics) » activé." = "모터 없이 햅틱을 지원한다고 보고하는 컨트롤러에서 게임 진동을 iPhone의 Taptic Engine으로 보냅니다. ‘햅틱’을 켜야 합니다.";

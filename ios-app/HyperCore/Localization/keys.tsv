@@ -1205,6 +1205,7 @@ Localizable	Fluide 40	Fluide 40	-	translate	Library/GameSettingsCard.swift:476; 
 Localizable	Fluide : continue de jouer, l'effet apparaît juste après	Fluide : continue de jouer, l'effet apparaît juste après	-	translate	Build/PlayerView.swift:1338
 Localizable	Fonctionnement des DLC	Fonctionnement des DLC	-	translate	Library/DLCSheet.swift:344
 Localizable	Force des vibrations	Force des vibrations	-	translate	Library/GameSettingsCard.swift:1108
+Localizable	Forcer les vibrations de l'iPhone	Forcer les vibrations de l'iPhone	-	translate	Library/GameSettingsCard.swift:1333
 Localizable	Forcé .metal	Forcé .metal	-	translate	Library/GameSheet.swift:946
 Localizable	Format large (Widescreen)	Format large (Widescreen)	-	translate	Library/GameSettingsCard.swift:1675
 Localizable	Formats & application des mods	Formats & application des mods	-	translate	Library/ModsSheet.swift:103
@@ -1636,6 +1637,7 @@ Localizable	Main gauche	Main gauche	-	translate	Settings/AccessibilityCard.swift
 Localizable	Maintien de cadence (FPS Hold)	Maintien de cadence (FPS Hold)	-	translate	Library/GameSettingsCard.swift:1727
 Localizable	Manette	Manette	-	translate	Build/PlayerView.swift:677; Library/ConsoleLandscapeLibraryView.swift:220; Library/ControlsSheet.swift:83
 Localizable	Manette non Nintendo : ses boutons font ce que dit leur lettre (le A d'une manette Xbox fait A). « Non » : ils gardent leur place (le bouton du bas fait B).	Manette non Nintendo : ses boutons font ce que dit leur lettre (le A d'une manette Xbox fait A). « Non » : ils gardent leur place (le bouton du bas fait B).	-	translate	Library/GameSettingsCard.swift:1118
+Localizable	Manette sans moteurs qui se déclare compatible vibrations : envoie les vibrations du jeu au Taptic Engine de l'iPhone. Nécessite « Vibrations (Haptics) » activé.	Manette sans moteurs qui se déclare compatible vibrations : envoie les vibrations du jeu au Taptic Engine de l'iPhone. Nécessite « Vibrations (Haptics) » activé.	-	translate	Library/GameSettingsCard.swift:1334
 Localizable	Manettes	Manettes	-	translate	Build/PlayerView.swift:1409
 Localizable	Manettes Switch 2	Manettes Switch 2	-	translate	Library/GameSettingsCard.swift:1126
 Localizable	Manettes Switch 2 : ce que font les deux boutons à l'arrière.	Manettes Switch 2 : ce que font les deux boutons à l'arrière.	-	translate	Library/GameSettingsCard.swift:1122

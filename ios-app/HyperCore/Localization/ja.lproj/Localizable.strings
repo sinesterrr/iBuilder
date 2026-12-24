@@ -3019,3 +3019,5 @@
 "« Tous » prépare tout le jeu : le build est plus long et prend plus de place. « Essentiels » va plus vite : les autres shaders sont traduits pendant la partie, avec de courtes pauses, et le build d'après complète la bibliothèque. S'applique au prochain build." = "「すべて」はゲーム全体を準備します。ビルドに時間がかかり、容量も多く使います。「基本」は速く終わります。残りのシェーダはプレイ中に短い停止をはさんで変換され、その次のビルドでライブラリが完成します。次のビルドから適用されます。";
 "Bibliothèque de shaders incomplète (%@ sur %@) : l'app exportée traduira les shaders qui manquent pendant la partie, avec une courte pause la première fois." = "シェーダライブラリが不完全です（%@／%@）。書き出したアプリは不足しているシェーダをプレイ中に変換します。初回だけ短く停止します。";
 "Bibliothèque de shaders incomplète : l'app exportée traduira les shaders qui manquent pendant la partie, avec une courte pause la première fois." = "シェーダライブラリが不完全です。書き出したアプリは不足しているシェーダをプレイ中に変換します。初回だけ短く停止します。";
+"Forcer les vibrations de l'iPhone" = "iPhone の振動を強制";
+"Manette sans moteurs qui se déclare compatible vibrations : envoie les vibrations du jeu au Taptic Engine de l'iPhone. Nécessite « Vibrations (Haptics) » activé." = "モーターがないのにハプティクス対応と報告するコントローラで、ゲームの振動を iPhone の Taptic Engine に送ります。「振動（ハプティクス）」を有効にする必要があります。";

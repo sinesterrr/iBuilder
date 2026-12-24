@@ -7,3 +7,5 @@
 #import "clone_shim.h"
 // The player screen and the external display: the host's touch gamepad, its TV layout, its in-game menu (External/GameScreen.swift).
 #import "gameapp_ui_shim.h"
+// Fork option: force game rumble to the iPhone Taptic Engine when a controller advertises haptics it does not have.
+#import "PhoneRumbleFallback.h"

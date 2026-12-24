@@ -3034,3 +3034,5 @@
 "« Tous » prépare tout le jeu : le build est plus long et prend plus de place. « Essentiels » va plus vite : les autres shaders sont traduits pendant la partie, avec de courtes pauses, et le build d'après complète la bibliothèque. S'applique au prochain build." = "“全部”会准备整个游戏：构建时间更长，占用空间更多。“基本”更快：其余着色器在游戏过程中翻译，会有短暂停顿，之后的构建会补全着色器库。从下次构建起生效。";
 "Bibliothèque de shaders incomplète (%@ sur %@) : l'app exportée traduira les shaders qui manquent pendant la partie, avec une courte pause la première fois." = "着色器库不完整（%@ / %@）：导出的应用会在游戏过程中翻译缺少的着色器，首次会有短暂停顿。";
 "Bibliothèque de shaders incomplète : l'app exportée traduira les shaders qui manquent pendant la partie, avec une courte pause la première fois." = "着色器库不完整：导出的应用会在游戏过程中翻译缺少的着色器，首次会有短暂停顿。";
+"Forcer les vibrations de l'iPhone" = "强制 iPhone 振动";
+"Manette sans moteurs qui se déclare compatible vibrations : envoie les vibrations du jeu au Taptic Engine de l'iPhone. Nécessite « Vibrations (Haptics) » activé." = "没有马达却仍报告支持触觉反馈的手柄：将游戏振动发送到 iPhone 的 Taptic Engine。需要开启“触觉反馈”。";

@@ -61,6 +61,8 @@ enum GameSettingsFile {
         "present_sharp": ["0", "0.25", "0.5", "0.75", "1.0"],
         "widescreen_aspect": ["off", "16:10", "19.5:9", "21:9"],
         "phone_haptics": ["1", "0"],
+        // fork: force the game's rumble to the iPhone even when a controller advertises haptics (GameSettingsCard + PhoneRumbleFallback)
+        "force_phone_rumble": ["0", "1"],
         // local multiplayer: DM_NETWORK=lan (sockets on the Wi-Fi, players found by Bonjour, LDN rooms), `0` writes DM_NETWORK=off
         "lan_play": ["0", "1"],
         // multi-account slot (DM_USER, 1..8)
@@ -413,6 +415,7 @@ enum GameSettingsFile {
                                      "audio_mix", "rotation", "stick_deadzone_l", "stick_deadzone_r", "sw2_controllers", "motion", "phone_motion", "metal_hud",
                                      "virtual_nmouse", "no_bc_astc", "mem_purge_mb",
                                      "DM_RUMBLE", "DM_RUMBLE_GAIN", "DM_RUMBLE_MIN", "DM_TOUCH_HAPTICS", "DM_PAD_PRESS_TO_JOIN", "DM_MENU_BUTTON",
+                                     "force_phone_rumble",
                                      "DM_SCREEN_ASPECT", "DM_PAD_LETTERS", "pad_back",
                                      "sw2_motion", "sw2_motion_side", "pad_merge", "stick_motion", "shake_g", "pad_layout_preset", "audio_channels",
                                      "viewport_custom", "viewport_scale", "viewport_x", "viewport_y", "lan_play", "lan_peers", "user", "air_emit", "auto_tune"]
@@ -1326,6 +1329,10 @@ struct GameSettingsCard: View {
         row("Vibrations (Haptics)", caption: inGame(.rumble),
             key: "phone_haptics", fallback: "1",
             [("1", "Activées"), ("0", "Coupées")])
+        // Fork: controllers without motors can still advertise haptics (GameSir X5 Lite); route the game's rumble to the phone instead.
+        row("Forcer les vibrations de l'iPhone",
+            caption: "Manette sans moteurs qui se déclare compatible vibrations : envoie les vibrations du jeu au Taptic Engine de l'iPhone. Nécessite « Vibrations (Haptics) » activé.",
+            key: "force_phone_rumble", fallback: "0", [("0", "Non"), ("1", "Oui")])
         row("Profil utilisateur", caption: "Emplacement de compte local (1 à 8) présélectionné au lancement du jeu. Chaque profil garde ses propres sauvegardes.",
             key: "user", fallback: "1", after: {
                 let chosen = Int(GameSettingsFile.effective(id, "user")?.value ?? "1") ?? 1
