@@ -9,11 +9,11 @@
   "tintColor": "#EFB15A",
   "apps": [
     {
-      "name": "iBuilder Fork",
+      "name": "iBuilder",
       "bundleIdentifier": "dev.ibuilder.app",
       "developerName": "sinesterrr (fork of Absenti)",
-      "subtitle": "iBuilder + force iPhone rumble",
-      "localizedDescription": "Personal fork of iBuilder with a per-game Force iPhone rumble setting that routes rumble to the iPhone Taptic Engine even when a controller advertises haptics it does not have.\n\nNo game, firmware or key is included or downloaded. Use it only with your own games and the prod.keys of your own console. Not affiliated with Nintendo or Apple.",
+      "subtitle": "Switch games on iPhone",
+      "localizedDescription": "Personal fork of iBuilder by sinesterrr with a per-game Force iPhone rumble option: routes rumble to the iPhone Taptic Engine even when a controller advertises haptics it does not have (e.g. GameSir X5 Lite).\n\nBased on upstream iBuilder v0.2.7.\n\nNo game, firmware or key is included or downloaded. Use it only with your own games and prod.keys of your own console. Not affiliated with Nintendo or Apple.",
       "iconURL": "https://raw.githubusercontent.com/sinesterrr/iBuilder/main/docs/assets/icon.png",
       "tintColor": "#EFB15A",
       "category": "utilities",
