@@ -135,9 +135,11 @@ conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuil
   - `workflow_run` watcher for completed `Fork Build IPA` runs;
   - triggers when the workflow run conclusion is not `success` (GitHub macOS queue
     cancellations can report `failure` or `cancelled`);
-  - retries only if every job has zero executed steps, the run SHA is still `main`, and
-    fewer than 8 `Fork Build IPA` runs already exist for that SHA; then dispatches a fresh
-    `fork-build.yml` on `main`.  Real failures with executed steps are not retried.
+  - retries only if every job has zero executed steps, the run SHA is `main` or an ancestor
+    of `main` (so `[skip ci]` doc commits ahead do not block retry), no other
+    `Fork Build IPA` run is active for current `main`, and fewer than 8 runs already exist
+    for that main SHA; then dispatches a fresh `fork-build.yml` on `main`.  Real failures
+    with executed steps are not retried.
 - `.github/actionlint.yaml`: whitelists the `xcode-27` runner label for actionlint.
 - `sidestore` branch: separate branch (NOT merged into `main`) holding only `apps.json`
   for this fork's source (the build workflow's backend data):
@@ -148,13 +150,17 @@ conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuil
   - GitHub shows a recent-push PR banner for `sidestore`; ignore it and never merge it.
 - **One combined personal source** lives in `sinesterrr/sidestore`
   (`https://github.com/sinesterrr/sidestore`, local folder `/home/ubuntu/IOS/sidestore`):
-  its `apps.json` lists both `dev.ibuilder.app` and `com.willfaust.madeora` and is the
-  URL to add in SideStore
+  its `apps.json` is the URL to add in SideStore
   (`https://raw.githubusercontent.com/sinesterrr/sidestore/main/apps.json`).  Its
   `Update SideStore source` workflow runs every 5 minutes + manual dispatch, fetches both
-  forks' `sidestore` branch `apps.json` files, merges their app entries/versions into the
-  combined file, and commits when changed.  The per-repo `sidestore` branches remain the
-  build backend and must keep updating; do not remove the per-fork update step.
+  forks' `sidestore` branch `apps.json` files, merges their app entries/versions, and
+  commits when changed.  App entries are shown only when they have at least one version
+  with a real `downloadURL` (no broken entries while an IPA is unbuilt).  Display names are
+  plain `iBuilder` and `Madeira`; fork details and upstream base version (dynamically read
+  from fork main `project.yml` / `project.pbxproj`) are in `localizedDescription`; SideStore
+  displays the fork release version from `versions[0].version` once built.  The per-repo
+  `sidestore` branches remain the build backend and must keep updating; do not remove the
+  per-fork update step.
 - `update-source.py` keeps up to 10 versions newest-first, computes size/sha256 from the
   local IPA, validates the source JSON, and supports `--self-test`; existing
   `sidestore/apps.json` currently has an empty `versions` array until the first successful
@@ -173,9 +179,13 @@ conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuil
   shows up as failure on some runs) while still skipping retries when steps executed.
 - `97fbc8f`, `3871b38`: documented fork in English `AGENTS.md` (`[skip ci]`).
 - Created combined personal source repo `sinesterrr/sidestore` at
-  `/home/ubuntu/IOS/sidestore` with both apps in `apps.json`, `README.md`, and
+  `/home/ubuntu/IOS/sidestore` with `apps.json`, `README.md`, and
   `.github/workflows/update.yml` (5-minute merge of both fork `sidestore` branches);
-  initial manual dispatch passed.
+  initial manual dispatch passed.  Later changed app names to plain `iBuilder`/`Madeira`,
+  moved fork + upstream-version details into descriptions, and hid entries with no version
+  so SideStore never shows an entry without a download URL.  Fixed both fork retry
+  workflows to allow the queued run SHA to be an ancestor of current `main` after
+  `[skip ci]` doc commits.
 - Local validation done: workflow YAML parse passed, actionlint CI workflow passed after
   fixes, `update-source.py --self-test` passed, `sidestore/apps.json` validated, generated
   engine input manifest/bridge stamp checks matched `package-ipa.sh` expectations.
