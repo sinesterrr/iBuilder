@@ -64,9 +64,11 @@ jobs:
           print('%d.%d.%d' % (base[0], base[1], base[2] + 1))
           PY
           )"
-          echo "UPSTREAM_VERSION=$upstream" >> "$GITHUB_ENV"
-          echo "FORK_VERSION=$version" >> "$GITHUB_ENV"
-          echo "TAG=fork-v$version" >> "$GITHUB_ENV"
+          {
+            echo "UPSTREAM_VERSION=$upstream"
+            echo "FORK_VERSION=$version"
+            echo "TAG=fork-v$version"
+          } >> "$GITHUB_ENV"
           sed -i '' "s/MARKETING_VERSION: \"[^\"]*\"/MARKETING_VERSION: \"$version\"/" ios-app/project.yml
           echo "upstream $upstream -> fork $version (tag fork-v$version)"
           grep -n 'MARKETING_VERSION' ios-app/project.yml
@@ -127,10 +129,12 @@ jobs:
           app="$RUNNER_TEMP/app"; rm -rf "$app"; mkdir -p "$app"
           unzip -q "$ipa" -d "$app"
           scripts/check-no-spawn.sh "$app"/Payload/*.app
-          echo "IPA=dist/release/$name" >> "$GITHUB_ENV"
-          echo "IPA_PATH=$ipa" >> "$GITHUB_ENV"
-          echo "SHA256=$(cut -d' ' -f1 dist/release/$name.sha256)" >> "$GITHUB_ENV"
-          echo "SIZE=$(stat -f %z "$ipa")" >> "$GITHUB_ENV"
+          {
+            echo "IPA=dist/release/$name"
+            echo "IPA_PATH=$ipa"
+            echo "SHA256=$(cut -d' ' -f1 "dist/release/${name}.sha256")"
+            echo "SIZE=$(stat -f %z "$ipa")"
+          } >> "$GITHUB_ENV"
 
       - name: Publish fork release
         run: |
