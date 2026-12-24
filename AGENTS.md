@@ -1,96 +1,179 @@
-# iBuilderNX — Règles de développement et d'audit
+# iBuilderNX — Development and Audit Rules
 
-## Symétrie et invariants avant correctif
-- **Zéro rustine locale sur une famille de cas** : lorsqu'un bug touche un opcode, une règle de priorité de fichiers ou une machine à états, auditer immédiatement tous les cas frères avant d'éditer et poser un invariant ou helper central plutôt qu'un `if` ponctuel.
-- **Alignement complet des contrats** : toute fonction qui prédit ou reflète le comportement d'un autre module (ex. `profile::pso_nowait_default` face à `shaderpack::top_up_pack` et `shaderpack::refresh_pack_tables`) doit reproduire l'ensemble de ses conditions (validation `refresh.txt`, limites de taille, tampons `refresh-applied.txt`, portée `packs_are_the_apps`), pas uniquement l'existence d'un fichier.
-- **Relecture adverse avant les longues vérifications** : avant de lancer `scripts/gate-all.sh` ou `scripts/package-ipa.sh`, relire son propre diff pour vérifier la symétrie sur les variantes voisines (modes de liaison, types scalaires/vecteurs, ordre d'exécution).
-- **Tests d'équivalence et matriciels** : privilégier des tests qui balaient les combinaisons critiques ou comparent directement le prédicteur au comportement réel plutôt que des tests sur un seul cas isolé.
+This checkout is the personal fork `sinesterrr/iBuilder` of `Absenti/iBuilder`.
+`origin` is `https://github.com/sinesterrr/iBuilder`; `upstream` is
+`https://github.com/Absenti/iBuilder`.  The upstream rules below still apply; the fork
+overlay and completed work are documented after them.
 
-## Côté iOS / Swift et moteur
-- **Symboles moteur (`RTLD_LOCAL`)** : `host-prebuilt.dylib` est chargé avec `RTLD_LOCAL` ; côté Swift, toujours résoudre les exports `dm_*` / `mtl_*` via `ibuilder_host_symbol(...)` (jamais `dlsym(RTLD_DEFAULT, ...)` seul).
-- **Vérifications Swift & l10n** : après modification de la logique Swift, lancer `scripts/gate-swift-tests.sh` (ou `scripts/gate-all.sh --no-tests`), et lancer `scripts/l10n-extract.sh && scripts/check-l10n.sh` dès qu'une chaîne localisée Swift est ajoutée ou modifiée.
+## Upstream rules (translated from the original French AGENTS.md)
 
-## Contraintes du dépôt
-- Ne jamais modifier `engine-patches/` (série livrée figée ; les correctifs suivants vont dans `engine-patches-next/`), `ios-app/HyperCore/System/SlotGames.swift`, ni `ios-app/HyperCore.xcodeproj` (généré par `xcodegen`).
-- Ne jamais pousser (`git push`) vers le dépôt distant sans demande explicite de l'utilisateur.
-- **Ne jamais générer d'IPA automatiquement** : toujours demander confirmation à l'utilisateur avant de lancer `scripts/package-ipa.sh`.
+### Symmetry and invariants before fixing
+- **No local band-aid for a family of cases**: when a bug touches an opcode, a file
+  priority rule or a state machine, audit all sibling cases immediately before editing,
+  and add an invariant or central helper instead of a one-off `if`.
+- **Complete contract alignment**: any function that predicts or mirrors the behavior of
+  another module (e.g. `profile::pso_nowait_default` against `shaderpack::top_up_pack` and
+  `shaderpack::refresh_pack_tables`) must reproduce all of its conditions (validation of
+  `refresh.txt`, size limits, `refresh-applied.txt` buffers, `packs_are_the_apps` scope),
+  not just the existence of a file.
+- **Adversarial review before long checks**: before running `scripts/gate-all.sh` or
+  `scripts/package-ipa.sh`, re-read your own diff and check symmetry across neighboring
+  variants (binding modes, scalar/vector types, execution order).
+- **Equivalence and matrix tests**: prefer tests that sweep critical combinations or
+  compare the predictor directly with the real behavior, instead of a test on one isolated
+  case.
 
-## Fork overlay — sinesterrr/iBuilder (personal fork)
+### iOS / Swift and engine
+- **Engine symbols (`RTLD_LOCAL`)**: `host-prebuilt.dylib` is loaded with `RTLD_LOCAL`; in
+  Swift always resolve `dm_*` / `mtl_*` exports through `ibuilder_host_symbol(...)` (never
+  `dlsym(RTLD_DEFAULT, ...)` alone).
+- **Swift and l10n checks**: after changing Swift logic, run `scripts/gate-swift-tests.sh`
+  (or `scripts/gate-all.sh --no-tests`); whenever a localized Swift string is added or
+  changed, run `scripts/l10n-extract.sh && scripts/check-l10n.sh`.
 
-This checkout is a personal fork of `Absenti/iBuilder` (`origin` = `sinesterrr/iBuilder`,
-`upstream` = `Absenti/iBuilder`).  The upstream rules above still apply.  The fork adds one
-feature requested by the owner (GameSir X5 Lite has no vibration motors but iOS reports
-controller haptics, so game rumble must go to the iPhone Taptic Engine) plus CI that
-auto-builds and publishes a personal IPA.  The CI exception is described below; it does
-not change the rule for local agent actions (ask before running `scripts/package-ipa.sh`
-locally, and do not `git push` locally without an explicit user request).
+### Repository constraints
+- Never modify `engine-patches/` (the shipped series is frozen; subsequent fixes go in
+  `engine-patches-next/`), `ios-app/HyperCore/System/SlotGames.swift`, or
+  `ios-app/HyperCore.xcodeproj` (generated by `xcodegen`).
+- Never `git push` to a remote without an explicit request from the user.
+- **Never generate an IPA automatically**: always ask the user for confirmation before
+  running `scripts/package-ipa.sh`.
 
-### Force iPhone rumble
+**Fork CI exception**: the fork's GitHub Actions intentionally build and publish an IPA
+when the fork owner pushes to `main` or runs the workflow (see below), because the owner
+requested auto-build + personal SideStore publishing.  This exception is CI-only: an agent
+working locally must still ask before running `scripts/package-ipa.sh` and must not commit
+or push without an explicit user request.
 
-- `ios-app/HyperCore/Support/PhoneRumbleFallback.h/.m`: C function
-  `ibuilder_set_force_phone_rumble(BOOL)` + atomic flag.  When enabled it swizzles
-  `GCController.haptics` getter with `method_setImplementation` to return `nil`; the engine
-  host then sees zero controller haptics channels for player 0.  `ibuilder_force_phone_rumble()`
-  reads the flag.  The flag is reset/disabled at boot from the per-game setting.
-- `ios-app/HyperCore/Support/Bridging-Header.h` imports `PhoneRumbleFallback.h`.
-- `ios-app/HyperCore/Library/GameSettingsCard.swift` (contains `GameSettingsFile`):
-  - accepts `force_phone_rumble` values `0`/`1` (default `0`);
-  - includes it in `keptAcrossProfiles` so it survives profile replacement;
-  - renders an essential row after **Vibrations (Haptics)**: French source
-    `Forcer les vibrations de l'iPhone`, caption explaining it uses the iPhone Taptic
-    Engine and ignores controller rumble; options `Non`/`Oui`;
-  - the row is embedded in both the main app GameSheet and exported player settings.
-- `ios-app/HyperCore/Engine/ChainRunner.swift`: `bootNow` reads `force_phone_rumble` for
-  `lastRunGameID` and calls `ibuilder_set_force_phone_rumble` before
-  `ShaderPrep.quiesceForEnvironmentChange`; the engine host is `dlopen`ed later in
-  `crates/ibuilder-pipeline/src/sys/boot.rs` stage 5.  Logs via `RunJournal` when active.
+## Fork overlay — Force iPhone rumble
+
+### Why
+The GameSir X5 Lite has no vibration motors, but iOS reports CoreHaptics support on it.
+Game rumble is therefore sent to the controller and the iPhone does not vibrate.  The fork
+adds an opt-in per-game **Force iPhone rumble** option (`force_phone_rumble=1`) so player
+0 rumble is played by the iPhone Taptic Engine while the app still sees controller
+haptics as present.  The prebuilt engine host is not rebuilt.
+
+### Implementation
+- `ios-app/HyperCore/Support/PhoneRumbleFallback.h/.m`:
+  - C API `void ibuilder_set_force_phone_rumble(BOOL enabled)` and
+    `BOOL ibuilder_force_phone_rumble(void)`.
+  - Atomic enabled flag.  When enabled, swizzles the `GCController` `haptics` getter with
+    `method_setImplementation` so it returns `nil`; the engine host then sees zero
+    controller haptic channels for player 0.  When disabled it restores the original
+    getter.  Original getter implementation is captured once.
+- `ios-app/HyperCore/Support/Bridging-Header.h` imports `PhoneRumbleFallback.h` (the app
+  target automatically includes all files under `HyperCore`, so no project.yml edit is
+  needed for this C/ObjC pair).
+- `ios-app/HyperCore/Library/GameSettingsCard.swift` (also contains `GameSettingsFile`):
+  - accepts `force_phone_rumble` values `["0","1"]`, default `0`;
+  - adds `force_phone_rumble` to `keptAcrossProfiles` so it survives profile replacement;
+  - adds an essential row right after **Vibrations (Haptics)**, French source label
+    `Forcer les vibrations de l'iPhone`, caption explaining that iPhone vibration is used
+    and controller rumble ignored (and that Haptics must stay enabled), options
+    `Non`/`Oui`.  Because `GameSettingsCard` is shared, the row appears in both the main
+    app GameSheet and the exported standalone player settings.
+- `ios-app/HyperCore/Engine/ChainRunner.swift`:
+  - `bootNow` reads `lastRunGameID`'s `force_phone_rumble` from `GameSettingsFile` and
+    calls `ibuilder_set_force_phone_rumble(...)` before
+    `ShaderPrep.quiesceForEnvironmentChange`; the engine host is `dlopen`ed later in
+    `crates/ibuilder-pipeline/src/sys/boot.rs` stage 5.
+  - logs `vibrations : forcées sur l'iPhone (manette ignorée)` through `RunJournal` when
+    enabled.
 - Engine dependency: `engine-patches-next/0556-host-haptics-phone-fallback.patch` already
-  contains the phone Taptic Engine fallback, but it only runs when player 0 has no
-  controller haptics channels and `DM_PHONE_HAPTICS != 0`.  `phone_haptics` / **Vibrations
-  (Haptics)** defaults to `1`; the Force iPhone rumble row therefore depends on Haptics
-  staying enabled.  The fork intentionally does **not** modify `engine-patches/` or rebuild
-  the prebuilt host; do not regress the `DM_PHONE_HAPTICS` string in the host.
-- Localization is French-source (`keys.tsv` + all language `.strings`, including `fr`
-  identity).  The fork strings are `Forcer les vibrations de l'iPhone` and its caption;
-  keep every language file and `scripts/check-l10n.sh` consistent when editing them.
+  adds phone Taptic Engine fallback when player 0 has no controller haptic channels; it
+  only runs when `DM_PHONE_HAPTICS != 0` (the **Vibrations (Haptics)** row maps
+  `phone_haptics` to `DM_PHONE_HAPTICS`, default `1`).  `DM_PHONE_HAPTICS` and
+  `haptics: player 1 controller %s has no haptics; falling back to phone Taptic Engine`
+  are present in the released `host-prebuilt.dylib`.  Do not modify `engine-patches/` or
+  regress the phone fallback; only player 0 (slot 0) is routed to the phone.
+- Localization: French source strings `Forcer les vibrations de l'iPhone` and its caption
+  were added to `ios-app/HyperCore/Localization/keys.tsv` and all nine language
+  `Localizable.strings` (`de`, `en`, `es`, `fr` identity, `it`, `ja`, `ko`, `pt-BR`,
+  `zh-Hans`), with translations.  `src` references point at `GameSettingsCard.swift`.
+  Keep `fr.lproj` generated/identity behavior and `scripts/check-l10n.sh` consistent.
+- The per-game value is read from `Documents/games/<id>/settings.tsv` (written by
+  `GameSettingsFile.set`).  `apply_game_settings` in
+  `crates/ibuilder-pipeline/src/settings.rs` silently ignores unknown rows, so this
+  app-only row needs no Rust settings mapping; `env.txt` or an earlier environment value
+  still wins.
 
-### Fork CI / publishing
+## Fork CI, releases and SideStore
 
-- `.github/workflows/fork-build.yml`: runs on `xcode-27`; computes a fork version above
-  max(upstream `MARKETING_VERSION`, latest `fork-v` release), edits
-  `ios-app/project.yml` for that build, installs tools/deps, fetches app deps, downloads
-  the latest upstream release IPA, runs `scripts/fetch-upstream-engine-inputs.sh`, runs
-  `scripts/package-ipa.sh device`, verifies the renamed IPA, publishes a GitHub release
-  with tag `fork-v<version>` and asset `iBuilder-<version>.ipa` (+ `.sha256`), then updates
-  the personal SideStore `apps.json` via `scripts/update-source.py`.
-- `scripts/fetch-upstream-engine-inputs.sh`: extracts `dm/`, `host-prebuilt.dylib`,
-  `RyujinxShaderBridge.framework` and fonts from an official upstream release IPA into
-  `target/engine-inputs`; synthesizes `dm/gfx/nvn/dmsh_chain.h`, `HOST-MANIFEST.txt`, and a
-  matching `.bridge-stamp` so `package-ipa.sh` accepts the prebuilt bridge without
-  rebuilding the engine host.  It verifies the host contains the current shader chain
-  string and `DM_PHONE_HAPTICS`; the engine host is **not** rebuilt from patch sources.
-- `.github/workflows/fork-sync.yml`: every 6h (`17 */6 * * *`) or manual dispatch, merges
-  `Absenti/iBuilder` main into fork main.  A conflict stops the sync (fail loud; resolve by
-  hand); after a successful merge it explicitly dispatches `fork-build.yml` (push from
-  `GITHUB_TOKEN` alone would not trigger another workflow).
-- `.github/workflows/fork-retry.yml`: watches completed `Fork Build IPA` runs; if the run
-  was not successful and all jobs executed zero steps (GitHub runner-capacity cancellation,
-  which can report conclusion `cancelled` or `failure`), it dispatches a fresh build,
-  capped at 8 `Fork Build IPA` runs per SHA, and only when the SHA is still `main`.  Real
-  build failures (steps > 0) are never retried automatically.
-- `.github/actionlint.yaml` allows the custom `xcode-27` runner label for workflow linting.
-- Personal SideStore source is the raw `apps.json` on the orphan-ish `sidestore` branch:
-  `https://raw.githubusercontent.com/sinesterrr/iBuilder/sidestore/apps.json`
-  (`sourceURL` in that file points there; identifier `dev.ibuilder.source.sinesterrr`,
-  bundle id `dev.ibuilder.app`).  **Never merge `sidestore` into `main`**; the branch holds
-  only the published source.  GitHub shows a recent-branch PR banner for it; ignore it.
-- The fork's GitHub Actions publish IPAs automatically by design for the owner.  This is
-  CI-only; local agents must still follow the confirmation rule above before building an
-  IPA locally, and must not commit/push unrequested changes.
+Fork release tags are `fork-v<version>` (not `v*`) so upstream's release workflows/tag
+conventions do not run.  Bundle id stays `dev.ibuilder.app`; display name `iBuilderNX`.
 
-### Useful checks for fork changes
+- `.github/workflows/fork-build.yml` (`xcode-27`):
+  - computes `FORK_VERSION` as a patch bump above
+    max(upstream `MARKETING_VERSION`, latest `fork-v` release), edits
+    `ios-app/project.yml` for the runner build, and keeps a monotonic build number;
+  - installs XcodeGen/ldid and Rust `1.100.0`, fetches app dependencies, downloads the
+    latest upstream release IPA, runs `scripts/fetch-upstream-engine-inputs.sh`, runs
+    `scripts/package-ipa.sh device`, renames/checks the IPA
+    (`iBuilder-<version>.ipa` + `.sha256`), verifies it, creates/updates the GitHub release
+    `fork-v<version>`, and updates the personal `sidestore` branch `apps.json` via
+    `scripts/update-source.py`.
+- `scripts/fetch-upstream-engine-inputs.sh` (fork-only):
+  - finds the latest upstream release IPA, extracts `HyperCore.app` engine inputs into
+    `target/engine-inputs` (`dm/`, `host-prebuilt.dylib`, `RyujinxShaderBridge.framework`,
+    fonts), writes `dm/gfx/nvn/dmsh_chain.h` from `scripts/rust-shader-chain.txt`,
+    verifies the host dylib contains the current shader chain and `DM_PHONE_HAPTICS`,
+    copies the dylib to `dist/host-next/host-prebuilt-loadable-ios.dylib`, synthesizes
+    `HOST-MANIFEST.txt` with engine-patch sha256 lines, copies fonts, writes a matching
+    `.bridge-stamp` (matching synthetic tree without `dm/gfx/tools/dmsh_xlate/Program.cs`
+    so the prebuilt shader bridge is accepted), and exports
+    `IBUILDER_ENGINE_NEXT_DM=$PWD/target/engine-inputs`.
+  - It does **not** rebuild the engine host; upstream main changes to engine patches are
+    only picked up once a new upstream release IPA exists that contains them.
+- `.github/workflows/fork-sync.yml`:
+  - schedule `17 */6 * * *` plus `workflow_dispatch`;
+  - merges `Absenti/iBuilder` main into fork main; if upstream conflicts with fork edits the
+    merge aborts and the run fails loudly (resolve manually, then push main);
+  - after a changed merge it explicitly dispatches `fork-build.yml` with `gh workflow run`
+    (a push made with `GITHUB_TOKEN` alone would not trigger another workflow).
+- `.github/workflows/fork-retry.yml`:
+  - `workflow_run` watcher for completed `Fork Build IPA` runs;
+  - triggers when the workflow run conclusion is not `success` (GitHub macOS queue
+    cancellations can report `failure` or `cancelled`);
+  - retries only if every job has zero executed steps, the run SHA is still `main`, and
+    fewer than 8 `Fork Build IPA` runs already exist for that SHA; then dispatches a fresh
+    `fork-build.yml` on `main`.  Real failures with executed steps are not retried.
+- `.github/actionlint.yaml`: whitelists the `xcode-27` runner label for actionlint.
+- `sidestore` branch: separate branch (NOT merged into `main`) holding only `apps.json`
+  for the personal source:
+  - raw URL: `https://raw.githubusercontent.com/sinesterrr/iBuilder/sidestore/apps.json`
+  - source name `iBuilder (sinesterrr fork)`, identifier
+    `dev.ibuilder.source.sinesterrr`, app name `iBuilder Fork`, bundle id
+    `dev.ibuilder.app`, `sourceURL` pointing at the raw URL above;
+  - GitHub shows a recent-push PR banner for `sidestore`; ignore it and never merge it.
+- `update-source.py` keeps up to 10 versions newest-first, computes size/sha256 from the
+  local IPA, validates the source JSON, and supports `--self-test`; existing
+  `sidestore/apps.json` currently has an empty `versions` array until the first successful
+  fork build publishes.
 
-- `scripts/check-l10n.sh` after string changes; `scripts/gate-swift-tests.sh` for Swift;
-  workflow YAML parse (and `actionlint` if installed); `python3 scripts/update-source.py`
-  validation for `apps.json` changes if needed.  Do not run `scripts/package-ipa.sh` unless
-  explicitly asked.
+## Completed work / history
+- Fork created from upstream `59ee2c8` (v0.2.7, `chore(release): list v0.2.7 in
+  apps.json (#69)`), remote `origin` set to the fork, `upstream` kept.
+- Commit `1e625f5`: Force iPhone rumble app-only implementation (`PhoneRumbleFallback.h/.m`,
+  bridging header, `GameSettingsCard.swift`, `ChainRunner.swift`, localization strings,
+  `keys.tsv`), `scripts/fetch-upstream-engine-inputs.sh`, fork-build/fork-sync workflows,
+  actionlint label config, and initial `sidestore` branch source with empty versions.
+- Commit `88590af`: fixed actionlint runner-label and shellcheck issues.
+- Commit `dd81142`: added `fork-retry.yml` for zero-step macOS queue cancellations.
+- Commit `501c387`: fixed retry condition to cover run conclusion `failure` (queue cancel
+  shows up as failure on some runs) while still skipping retries when steps executed.
+- `97fbc8f`: documented fork in English `AGENTS.md` (`[skip ci]`).
+- Local validation done: workflow YAML parse passed, actionlint CI workflow passed after
+  fixes, `update-source.py --self-test` passed, `sidestore/apps.json` validated, generated
+  engine input manifest/bridge stamp checks matched `package-ipa.sh` expectations.
+- No fork IPA release has been published yet.  At 2026-12-24 18:28 UTC the `Fork Build IPA`
+  run for `501c387` (and `CI`) were queued on `xcode-27` due GitHub-hosted macOS capacity,
+  with the retry workflow active.  The owner chose to keep GitHub retry queued rather than
+  set up a self-hosted Mac runner or Codemagic.  Check Actions/releases for current state.
+
+## Useful checks for fork changes
+- `scripts/check-l10n.sh` after localized string changes; `scripts/gate-swift-tests.sh`
+  for Swift; parse workflow YAML/actionlint if available; `python3 scripts/update-source.py
+  --self-test` when touching source tooling.
+- Do not run `scripts/package-ipa.sh` locally unless explicitly asked.  Do not commit
+  generated build artifacts or engine inputs under `target/`/`dist/`.
