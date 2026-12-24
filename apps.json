@@ -17,7 +17,18 @@
       "iconURL": "https://raw.githubusercontent.com/sinesterrr/iBuilder/main/docs/assets/icon.png",
       "tintColor": "#EFB15A",
       "category": "utilities",
-      "versions": [],
+      "versions": [
+        {
+          "version": "0.2.8",
+          "buildVersion": "202612241845",
+          "date": "2026-12-24T18:51:08Z",
+          "localizedDescription": "Fork build 0.2.8 (upstream 0.2.7)\n\n- Per-game settings toggle: Force iPhone rumble / Forcer les vibrations de l'iPhone.\n- Based on Absenti/iBuilder upstream main.",
+          "downloadURL": "https://github.com/sinesterrr/iBuilder/releases/download/fork-v0.2.8/iBuilder-0.2.8.ipa",
+          "size": 113508446,
+          "sha256": "8117bf68e61886bbe7235b8346aa2d9d3ac292897286524f8bbd0f68674dc48c",
+          "minOSVersion": "17.0"
+        }
+      ],
       "appPermissions": {
         "entitlements": [
           "com.apple.developer.kernel.increased-memory-limit"
